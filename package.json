@@ -1,6 +1,6 @@
 {
   "name": "@farryq/ssrfguard",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Zero-dependency local SSRF (Server-Side Request Forgery) static auditor across 6 languages — catches user-controlled fetch/axios/requests URLs, cloud IMDS 169.254.169.254, file:// schemes & open redirects in CI.",
   "type": "module",
   "license": "MIT",

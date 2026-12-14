@@ -29,7 +29,13 @@ export function lintSsrfSource(content: string, fileLabel = "proxy.ts"): Finding
     if (/\b(?:fetch|axios|requests\.(?:get|post))\s*\([^)]*(?:redirect\s*:\s*['"]follow['"]|allow_redirects\s*=\s*True)/i.test(raw)) {
       findings.push({ file: fileLabel, line: lineNo, rule: "SSRF004-UNVALIDATED-REDIRECT-FOLLOW", severity: "medium", message: "Outbound HTTP request automatically follows redirects, which can bypass initial SSRF allowlist checks.", fix: 'Use redirect: "manual" / allow_redirects=False and re-validate every redirect Location.' });
     }
-    if (/\b(?:fetch|axios\.get)\s*\(\s*`https?:\/\/\$\{[^}]+\}/i.test(raw)) {
+        if (/\b(?:fetch|axios|requests\.get)\b[^\n]*['"]https?:\/\/(?:127\.0\.0\.1|0\.0\.0\.0|\[::1\])/i.test(raw) && /req\.|request\.|proxy|webhook/i.test(content)) {
+      findings.push({ file: fileLabel, line: lineNo, rule: "SSRF006-LOOPBACK-TARGET", severity: "high", message: "Outbound HTTP request targets loopback/0.0.0.0 inside a proxy/webhook handler.", fix: "Block loopback and RFC1918 private IPs before performing outbound requests." });
+    }
+    if (/\baxios\.(?:get|post|request)\s*\(\s*(?:url|targetUrl|endpoint)\b/i.test(raw) && /baseURL/i.test(content)) {
+      findings.push({ file: fileLabel, line: lineNo, rule: "SSRF007-AXIOS-BASEURL-OVERRIDE", severity: "high", message: "Passing an absolute user URL to axios overrides baseURL and enables SSRF.", fix: "Verify the path starts with '/' and contains no scheme or '//' before calling axios." });
+    }
+if (/\b(?:fetch|axios\.get)\s*\(\s*`https?:\/\/\$\{[^}]+\}/i.test(raw)) {
       findings.push({ file: fileLabel, line: lineNo, rule: "SSRF005-TEMPLATE-HOST-INJECTION", severity: "high", message: "Dynamic host interpolated into outbound URL template literal (SSRF / host-override risk).", fix: "Select the target host from a static allowlist map instead of interpolating user strings." });
     }
   });
