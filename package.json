@@ -1,0 +1,19 @@
+{
+  "name": "@farryq/ssrfguard",
+  "version": "0.1.0",
+  "description": "Zero-dependency local SSRF (Server-Side Request Forgery) static auditor across 6 languages — catches user-controlled fetch/axios/requests URLs, cloud IMDS 169.254.169.254, file:// schemes & open redirects in CI.",
+  "type": "module",
+  "license": "MIT",
+  "author": "farryq",
+  "repository": { "type": "git", "url": "git+https://github.com/farryq/ssrfguard.git" },
+  "homepage": "https://github.com/farryq/ssrfguard#readme",
+  "bugs": { "url": "https://github.com/farryq/ssrfguard/issues" },
+  "keywords": ["ssrf", "security", "appsec", "static-analysis", "devsecops", "sarif", "linter", "cli"],
+  "bin": { "ssrfguard": "dist/cli.js" },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": ["dist", "README.md", "LICENSE"],
+  "engines": { "node": ">=18.0.0" },
+  "scripts": { "build": "tsup", "typecheck": "tsc --noEmit", "test": "vitest run" },
+  "devDependencies": { "@types/node": "^22.10.2", "tsup": "^8.3.5", "typescript": "^5.7.2", "vitest": "^3.0.4" }
+}
