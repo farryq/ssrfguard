@@ -73,6 +73,63 @@ export function auditPath(targetPath: string): AuditReport {
   return buildReport(findings, files.length);
 }
 
+export interface UrlSafetyResult {
+  safe: boolean;
+  reason?: string;
+}
+
+function isPrivateOrReservedIpv4(host: string): boolean {
+  const m = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (!m) return false;
+  const [a, b] = [Number(m[1]), Number(m[2])];
+  if (a === 10 || a === 127 || a === 0) return true;
+  if (a === 169 && b === 254) return true;
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 192 && b === 168) return true;
+  if (a === 100 && b >= 64 && b <= 127) return true;
+  return false;
+}
+
+export function isSafeOutboundUrl(
+  rawUrl: string,
+  options: { allowHttp?: boolean; allowedHosts?: string[] } = {}
+): UrlSafetyResult {
+  let u: URL;
+  try {
+    u = new URL(rawUrl);
+  } catch {
+    return { safe: false, reason: "Invalid URL syntax" };
+  }
+  const allowedProtocols = options.allowHttp ? new Set(["https:", "http:"]) : new Set(["https:"]);
+  if (!allowedProtocols.has(u.protocol)) {
+    return { safe: false, reason: `Disallowed protocol: ${u.protocol}` };
+  }
+  if (u.username || u.password) {
+    return { safe: false, reason: "Embedded credentials in URL are not allowed" };
+  }
+  const host = u.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (
+    host === "localhost" ||
+    host === "::1" ||
+    host === "::" ||
+    host.startsWith("fc") ||
+    host.startsWith("fd") ||
+    host.startsWith("fe80:") ||
+    host.endsWith(".local") ||
+    host.endsWith(".internal") ||
+    host === "metadata.google.internal" ||
+    /^(?:0x[0-9a-f]+|\d+)$/i.test(host) ||
+    isPrivateOrReservedIpv4(host)
+  ) {
+    return { safe: false, reason: `Blocked private/loopback/metadata host: ${host}` };
+  }
+  if (options.allowedHosts && options.allowedHosts.length > 0) {
+    const ok = options.allowedHosts.some((h) => host === h.toLowerCase() || host.endsWith(`.${h.toLowerCase()}`));
+    if (!ok) return { safe: false, reason: `Host "${host}" is not in allowedHosts` };
+  }
+  return { safe: true };
+}
+
 export function buildDemoReport(): AuditReport {
   const demo = `const res = await fetch(req.query.targetUrl);
 const meta = await fetch("http://169.254.169.254/latest/meta-data/");
